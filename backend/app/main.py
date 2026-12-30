@@ -1,8 +1,11 @@
 
 import io
+from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pypdf import PdfReader
 
 from .ats import ats_check, roles
@@ -24,15 +27,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-
-# Homepage route
-@app.get("/")
-def home():
-    return {
-        "message": "CareerMatch AI Backend is running!",
-        "status": "success"
-    }
 
 
 # Health check route
@@ -111,3 +105,22 @@ async def analyze(
     result["roles"] = roles(text)
 
     return result
+
+
+# Built React app, present only in the Docker image
+STATIC = Path(__file__).resolve().parent.parent / "static"
+
+if STATIC.is_dir():
+    app.mount("/assets", StaticFiles(directory=STATIC / "assets"))
+
+    # Registered last so the API routes above take precedence
+    @app.get("/{path:path}")
+    def frontend(path: str):
+        return FileResponse(STATIC / "index.html")
+else:
+    @app.get("/")
+    def home():
+        return {
+            "message": "CareerMatch AI Backend is running!",
+            "status": "success"
+        }
