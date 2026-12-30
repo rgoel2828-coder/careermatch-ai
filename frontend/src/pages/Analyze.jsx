@@ -65,7 +65,7 @@ export default function Analyze({ onResult, onUpdate }) {
 
     try {
       const res = await fetch(
-  'http://localhost:8000/analyze',
+  import.meta.env.DEV ? 'http://localhost:8000/analyze' : '/analyze',
   {
     method: 'POST',
     body: form
